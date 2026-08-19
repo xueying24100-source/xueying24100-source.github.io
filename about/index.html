@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>关于 · 韦燕丹</title>
+    <meta
+      name="description"
+      content="韦燕丹：中国科学院大学人工智能硕士（2027 届），专注 AI Agent 应用工程——Agent Runtime、工具治理与证据优先的业务系统。"
+    />
+    <link rel="stylesheet" href="../assets/css/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="nav">
+      <div class="nav__inner">
+        <a class="nav__brand" href="../index.html">韦燕丹 <small>AI AGENT 应用工程</small></a>
+        <nav class="nav__links" aria-label="主导航">
+          <a href="../index.html#projects">项目</a>
+          <a href="../index.html#capability">能力链</a>
+          <a href="index.html">关于</a>
+          <a href="https://github.com/xueying24100-source" target="_blank" rel="noopener"
+            >GitHub ↗</a
+          >
+        </nav>
+        <button class="nav__toggle" type="button" aria-expanded="false">菜单</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ HERO ============ -->
+      <section class="shell case-hero">
+        <div class="case-hero__top">
+          <span class="tag">ABOUT</span>
+          <span class="badge">2027 届 · 求职中</span>
+        </div>
+        <h1>韦燕丹</h1>
+        <p class="case-hero__lede">
+          国科大人工智能硕士，专注 AI Agent 应用工程：让模型进入真实系统之后，权限、状态、证据与失败处理都有人负责。
+        </p>
+        <dl class="meta">
+          <div><dt>在读</dt><dd>中国科学院大学 · 人工智能硕士 · 2027 届</dd></div>
+          <div><dt>方向</dt><dd>大模型应用开发 · AI Agent 平台 · 后端工程</dd></div>
+          <div><dt>状态</dt><dd>寻找 2027 届秋招 / 提前实习机会</dd></div>
+          <div><dt>联系</dt><dd><a href="mailto:wyd24100@163.com">wyd24100@163.com</a></dd></div>
+        </dl>
+      </section>
+
+      <!-- ============ BIO ============ -->
+      <section class="section" id="bio">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">SELF</span>
+            <h2>我关注模型接入系统之后的工程问题</h2>
+          </div>
+          <div class="prose">
+            <p>
+              我做的四个项目分别落在同一条链路的不同环节上：<a href="../projects/modelgate/index.html">模型接入</a>、<a href="../projects/tracecraft/index.html">Agent Loop 与工具治理</a>、<a href="../projects/commerce-agent/index.html">证据优先的业务 Agent</a>、<a href="../projects/visionops/index.html">多模态生产工作流</a>。它们解决的都不是"能不能调用模型"，而是模型被接进真实系统之后，谁来负责预算、权限、状态恢复和结论的可核验性。
+            </p>
+            <p>
+              这个关注点是从做的过程里长出来的：越往下做，越发现聊天式 demo 和一个可以交付的系统之间的距离，几乎全部在"看不见"的那一层——停止条件写得够不够清楚、工具调用的边界谁来守、上下文超限时裁掉哪一部分是可复现的还是随机的、任务中断之后能不能安全续上、答案里的每个数字能不能回查到真实来源。<strong>这些问题不解决，模型能力再强也只是一个更贵的演示。</strong>
+            </p>
+            <p>
+              所以我做项目时会刻意把"证据"当成一等产物：TraceCraft 的每次运行都留下可读的轨迹和报告；电商 Agent 的每条结论都绑定 Evidence ID 和可重新解引用的 JSON Pointer；固定案例集的冻结评测，是为了让"这次改动到底是不是更好"这件事有一个说得清楚的答案，而不是一句"感觉好多了"。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ EDUCATION & EXPERIENCE ============ -->
+      <section class="section" id="timeline">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">EDUCATION &amp; EXPERIENCE</span>
+            <h2>教育与实习</h2>
+          </div>
+          <div class="about-grid">
+            <div>
+              <p class="label" style="margin-bottom: 22px">教育背景</p>
+              <ul class="timeline">
+                <li>
+                  <span>硕士 · 2027 届</span>
+                  <b>中国科学院大学 · 人工智能</b>
+                  <p>
+                    研究与工程方向集中在大模型应用、Agent 运行时与检索增强系统；课程与项目之外的时间基本都投在自建的四个作品集项目上。
+                  </p>
+                </li>
+                <li>
+                  <span>本科</span>
+                  <b>中央民族大学 · 信息与计算科学</b>
+                  <p>数学与计算基础，后端与数据方向的工程训练，是后来做 Runtime 和存储层设计时依赖的底子。</p>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 22px">实习经历</p>
+              <ul class="timeline">
+                <li>
+                  <span>2025.06 — 2025.08</span>
+                  <b>某国企单位 · AI 应用开发实习</b>
+                  <p>
+                    在一个 5 人团队里负责检索增强问答系统的文档处理链路：文档解析、文本切分策略、向量化入库，并参与检索与生成链路的联调和效果排查。
+                  </p>
+                </li>
+                <li>
+                  <span>2024.06 — 2024.08</span>
+                  <b>作业帮 · AI 产品实习生</b>
+                  <p>
+                    参与 AI 功能的需求梳理与体验设计，从产品侧理解模型能力的边界——哪些交互能兜住模型的不确定性，哪些设计会放大它。这段经历是我后来转向工程实现、想亲手解决这些边界问题的直接原因。
+                  </p>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ HOW I WORK ============ -->
+      <section class="section" id="principles">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">HOW I WORK</span>
+            <h2>四个项目背后重复出现的判断</h2>
+            <p>不是抽象原则，是在四个项目的关键取舍里反复做出的同一类选择。</p>
+          </div>
+          <div class="notes">
+            <div class="note">
+              <b>状态先于效果</b>
+              <p>VisionOps 和电商 Agent 都先把状态机 / 队列语义想清楚，再去打磨生成效果或回答话术——刷新、崩溃、中断之后系统还认得自己在哪一步，这是能交付和是演示的分界线。</p>
+            </div>
+            <div class="note">
+              <b>拒绝比降级更可信</b>
+              <p>TraceCraft 的 <code>old_text</code> 必须唯一命中，电商 Agent 的证据指针必须重新解引用通过——匹配不上就直接拒绝并给出原因，而不是模糊处理后继续往下走。</p>
+            </div>
+            <div class="note">
+              <b>结论要能回查</b>
+              <p>数字背后必须有工具结果可以对照，图表背后必须有可复现的查询。没有出处的结论，在我的项目里过不了服务端这一关。</p>
+            </div>
+            <div class="note">
+              <b>改动要有冻结评测兜底</b>
+              <p>电商 Agent 的 Controller 消融、TraceCraft 的固定回归任务，都是为了把"这个改动是不是更好"从一句主观判断，变成一次可以重复跑出来的对比。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ STACK ============ -->
+      <section class="section" id="stack">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">STACK</span>
+            <h2>常用技术栈</h2>
+          </div>
+          <ul class="pills">
+            <li class="pill">Python</li>
+            <li class="pill">TypeScript / Next.js</li>
+            <li class="pill">Rust</li>
+            <li class="pill">PostgreSQL</li>
+            <li class="pill">FastAPI</li>
+            <li class="pill">LLM Tool Calling</li>
+            <li class="pill">Agent Runtime</li>
+            <li class="pill">RAG / 向量检索</li>
+            <li class="pill">Vitest / pytest</li>
+            <li class="pill">Docker</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============ CONTACT ============ -->
+      <section class="section section--tight" id="contact">
+        <div class="shell">
+          <div class="section-head" style="margin-bottom: 32px">
+            <span class="tag">CONTACT</span>
+            <h2>正在寻找 2027 届秋招机会</h2>
+            <p>方向：大模型应用开发、AI Agent 平台、后端工程。四个项目都可以直接打开看代码和测试。</p>
+          </div>
+          <div class="contact">
+            <a href="mailto:wyd24100@163.com">wyd24100@163.com</a>
+            <a href="https://github.com/xueying24100-source" target="_blank" rel="noopener"
+              >github.com/xueying24100-source</a
+            >
+          </div>
+          <div class="case-nav" style="margin-top: 44px">
+            <a href="../index.html#projects">← 返回项目列表</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell" style="display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between">
+        <span>© 2026 韦燕丹</span>
+        <span>零构建静态站点 · GitHub Pages</span>
+      </div>
+    </footer>
+
+    <script src="../assets/js/nav.js"></script>
+  </body>
+</html>

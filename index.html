@@ -1,0 +1,431 @@
+<!doctype html>
+<!-- 外链集中在本文件与各案例页顶部：GitHub 账号 https://github.com/xueying24100-source -->
+<!-- ModelGate 仓库改名前暂时指向 .../ModelPort，改名后全站替换为 .../ModelGate -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>韦燕丹 · AI Agent 应用工程作品集</title>
+    <meta
+      name="description"
+      content="韦燕丹的 AI Agent 应用工程作品集：Agent Runtime、证据优先的业务 Agent、多模态生产工作流与本地模型网关。"
+    />
+    <link rel="stylesheet" href="assets/css/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="nav">
+      <div class="nav__inner">
+        <a class="nav__brand" href="index.html">韦燕丹 <small>AI AGENT 应用工程</small></a>
+        <nav class="nav__links" aria-label="主导航">
+          <a href="#projects">项目</a>
+          <a href="#capability">能力链</a>
+          <a href="about/index.html">关于</a>
+          <a href="https://github.com/xueying24100-source" target="_blank" rel="noopener"
+            >GitHub ↗</a
+          >
+        </nav>
+        <button class="nav__toggle" type="button" aria-expanded="false">菜单</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ HERO ============ -->
+      <section class="shell hero">
+        <div class="hero__copy">
+          <p class="eyebrow">AI Agent 应用工程 · Runtime · Evidence</p>
+          <h1>AI Agent 应用工程作品集</h1>
+          <p class="hero__sub">把模型接入可控、可恢复、可验证的后端系统</p>
+          <p class="hero__lede">
+            我关注模型进入真实系统之后的工程问题：Agent Loop 与停止预算、工具调用的权限边界、上下文与记忆的信息预算、任务中断后的恢复，以及每个结论能不能回查到证据。模型负责理解与生成，运行时负责权限、状态、证据与失败处理。
+          </p>
+          <ul class="pills">
+            <li class="pill">国科大人工智能硕士 · 2027 届</li>
+            <li class="pill">作业帮 AI 产品实习</li>
+            <li class="pill">Agent Loop &amp; Tool Governance</li>
+            <li class="pill">Evidence-first 评测</li>
+          </ul>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="projects/tracecraft/index.html">查看 TraceCraft →</a>
+            <a class="btn btn--ghost" href="#projects">浏览四个项目 ↓</a>
+            <a
+              class="btn btn--ghost"
+              href="https://github.com/xueying24100-source"
+              target="_blank"
+              rel="noopener"
+              >GitHub ↗</a
+            >
+          </div>
+        </div>
+
+        <div class="console" aria-label="TraceCraft 一次运行的执行轨迹示意">
+          <div class="console__top">
+            <span>TRACECRAFT · RUN 0042</span>
+            <span>LOCAL RUNTIME</span>
+          </div>
+          <div class="console__req">
+            <span>REQUEST</span>
+            <strong>“把 README 的接口说明补成表格，并让测试保持通过”</strong>
+          </div>
+          <ol class="trace">
+            <li class="is-done">
+              <i>01</i>
+              <span><b>intent</b><small>解析目标、约束与停止条件</small></span>
+              <em>accepted</em>
+            </li>
+            <li class="is-done">
+              <i>02</i>
+              <span><b>guard</b><small>校验工具、参数与工作区路径</small></span>
+              <em>allowed</em>
+            </li>
+            <li class="is-active">
+              <i>03</i>
+              <span><b>edit_file</b><small>old_text 必须唯一命中，否则拒绝改写</small></span>
+              <em>running</em>
+            </li>
+            <li>
+              <i>04</i>
+              <span><b>verify</b><small>复跑测试并校验产物</small></span>
+              <em>queued</em>
+            </li>
+            <li>
+              <i>05</i>
+              <span><b>stop</b><small>任务完成或触及预算上限</small></span>
+              <em>queued</em>
+            </li>
+          </ol>
+          <div class="console__foot">
+            <span>attempts 02</span><span>tool steps 01</span><span>state resumable</span>
+            <span>trace + report 已落盘</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 数字带 ============ -->
+      <section class="shell" aria-label="作品集概览">
+        <div class="stats">
+          <div><strong>4</strong><span>个自建系统</span></div>
+          <div><strong>7</strong><span>阶段诊断 Controller</span></div>
+          <div><strong>100</strong><span>案例冻结评测</span></div>
+          <div><strong>2</strong><span>段 AI 相关实习</span></div>
+        </div>
+      </section>
+
+      <!-- ============ 能力链 ============ -->
+      <section class="section" id="capability">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">01 / 能力链</span>
+            <h2>我做的是一条链路，<br />不是四个互不相关的 demo。</h2>
+            <p>
+              从模型接入到离线评测，每个环节都有一个能打开的项目作为落点。点击任一环节可直接跳到对应案例。
+            </p>
+          </div>
+          <div class="chain">
+            <a class="chain__item" href="projects/modelgate/index.html"
+              ><i>01</i><b>模型接入</b><span>ModelGate</span></a
+            >
+            <a class="chain__item" href="projects/tracecraft/index.html"
+              ><i>02</i><b>Agent Loop</b><span>TraceCraft</span></a
+            >
+            <a class="chain__item" href="projects/tracecraft/index.html#decisions"
+              ><i>03</i><b>工具与权限</b><span>TraceCraft</span></a
+            >
+            <a class="chain__item" href="projects/tracecraft/index.html#evidence"
+              ><i>04</i><b>Context / Memory</b><span>TraceCraft</span></a
+            >
+            <a class="chain__item" href="projects/commerce-agent/index.html#evidence"
+              ><i>05</i><b>业务 Evidence</b><span>Commerce Agent</span></a
+            >
+            <a class="chain__item" href="projects/commerce-agent/index.html#architecture"
+              ><i>06</i><b>Worker / Queue</b><span>Commerce Agent</span></a
+            >
+            <a class="chain__item" href="projects/visionops/index.html"
+              ><i>07</i><b>人工审核与交付</b><span>VisionOps</span></a
+            >
+            <a class="chain__item" href="projects/commerce-agent/index.html#evidence"
+              ><i>08</i><b>离线评测</b><span>Commerce Agent</span></a
+            >
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 项目 ============ -->
+      <section class="section" id="projects">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">02 / 精选项目</span>
+            <h2>两个旗舰案例，两个支撑案例。</h2>
+            <p>
+              前两个项目承担主线叙事：Agent Runtime 与证据优先的业务 Agent；后两个补齐多模态生产流程与模型接入层。
+            </p>
+          </div>
+
+          <!-- TraceCraft -->
+          <article class="band">
+            <div class="band__copy">
+              <div class="band__head">
+                <i>01 / AGENT HARNESS · RUNTIME</i>
+                <span class="badge">开源可访问</span>
+              </div>
+              <h3>TraceCraft</h3>
+              <p class="band__lede">
+                面向代码仓库的本地 Agent Runtime。模型只提出下一步动作，Runtime 决定这个动作能不能执行。
+              </p>
+              <div class="kv">
+                <div>
+                  <span class="k">问题</span>
+                  <span class="v"
+                    >聊天式 Agent 的难点不在会不会调用工具，而在调用之后谁来负责边界、状态和留痕。</span
+                  >
+                </div>
+                <div>
+                  <span class="k">机制</span>
+                  <span class="v"
+                    >Loop 管预算与重试，ToolExecutor 管白名单、参数、路径与审批，Context 与分层 Memory 管信息预算，Checkpoint 与 RunStore 管恢复与证据。</span
+                  >
+                </div>
+              </div>
+              <div class="evidence-chips">
+                <span>固定任务回归 12/12</span>
+                <span>workspace drift 6/6</span>
+                <span>false accept 0</span>
+                <span>Python 运行时零第三方依赖</span>
+              </div>
+              <div class="links">
+                <a href="projects/tracecraft/index.html">案例详情 →</a>
+                <a
+                  class="quiet"
+                  href="https://github.com/xueying24100-source/tracecraft"
+                  target="_blank"
+                  rel="noopener"
+                  >GitHub →</a
+                >
+              </div>
+            </div>
+            <figure class="shot band__media">
+              <img
+                src="assets/img/tracecraft-contact-sheet.png"
+                alt="TraceCraft 的运行轨迹、报告与校验产物"
+                loading="lazy"
+              />
+              <figcaption>TRACE / REPORT / VERIFIER</figcaption>
+            </figure>
+          </article>
+
+          <!-- Commerce Agent -->
+          <article class="band band--flip">
+            <div class="band__copy">
+              <div class="band__head">
+                <i>02 / BUSINESS AGENT · EVIDENCE</i>
+                <span class="badge">开源可访问</span>
+              </div>
+              <h3>电商对话式数据 Agent</h3>
+              <p class="band__lede">
+                证据优先的经营诊断 Agent。回答里的每一个数字，都必须能回查到真实的工具结果。
+              </p>
+              <div class="kv">
+                <div>
+                  <span class="k">问题</span>
+                  <span class="v"
+                    >聊天式 BI 生成得很快，但结论里的数字常常没有出处，业务方没法复核，也没法追责。</span
+                  >
+                </div>
+                <div>
+                  <span class="k">机制</span>
+                  <span class="v"
+                    >七阶段动态诊断 Controller 依据中间证据选择调查路径；Evidence Ledger 把每条声明绑定 Evidence ID 与 JSON Pointer，落库前由服务端重新解引用校验；Web 与 Worker 分离，PostgreSQL 持久队列做 lease / fencing，分析库跑只读事务并强制 RLS。</span
+                  >
+                </div>
+              </div>
+              <div class="evidence-chips">
+                <span>冻结评测完整任务 100/100</span>
+                <span>动态 Controller 100% / 固定策略 58%</span>
+                <span>平均分析调用 1.03 / 1.34</span>
+                <span>安全改写 100/100</span>
+              </div>
+              <div class="links">
+                <a href="projects/commerce-agent/index.html">案例详情 →</a>
+                <a
+                  class="quiet"
+                  href="https://github.com/xueying24100-source/commerce-conversational-data-agent"
+                  target="_blank"
+                  rel="noopener"
+                  >GitHub →</a
+                >
+              </div>
+            </div>
+            <figure class="shot band__media">
+              <img
+                src="assets/img/commerce-agent-demo.png"
+                alt="电商对话式数据 Agent 的诊断结论与证据面板"
+                loading="lazy"
+              />
+              <figcaption>CLAIM → EVIDENCE → ANSWER</figcaption>
+            </figure>
+          </article>
+
+          <!-- 双卡 -->
+          <div class="cards" style="margin-top: 20px">
+            <article class="card">
+              <div class="card__top">
+                <i>03 / MULTIMODAL WORKFLOW</i>
+                <span class="badge">开源可访问</span>
+              </div>
+              <figure class="shot">
+                <img
+                  src="assets/img/visionops-studio.png"
+                  alt="VisionOps 的候选生成与人工审核工作台"
+                  loading="lazy"
+                />
+              </figure>
+              <h3>VisionOps</h3>
+              <p>
+                面向商品视觉任务的多模态生产工作流：把提示词编排、候选生成、人工审核和交付状态串成一条有显式状态、可中断可续接的流程。
+              </p>
+              <ul class="pills">
+                <li class="pill">FastAPI</li>
+                <li class="pill">Pydantic v2</li>
+                <li class="pill">SQLite</li>
+                <li class="pill">React + Vite 画布</li>
+              </ul>
+              <div class="links">
+                <a href="projects/visionops/index.html">案例详情 →</a>
+                <a
+                  class="quiet"
+                  href="https://github.com/xueying24100-source/VisionOps"
+                  target="_blank"
+                  rel="noopener"
+                  >GitHub →</a
+                >
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__top">
+                <i>04 / MODEL GATEWAY</i>
+                <span class="badge">开源可访问</span>
+              </div>
+              <figure class="shot">
+                <img
+                  src="assets/img/modelport-dashboard.png"
+                  alt="ModelGate 控制面的用量与 Provider 面板"
+                  loading="lazy"
+                />
+              </figure>
+              <h3>ModelGate</h3>
+              <p>
+                面向 Claude Code / VS Code Claude 的本地 Anthropic 兼容网关：客户端只认一个稳定入口，协议差异、Provider 路由、凭据池与用量治理都收在网关侧。
+              </p>
+              <ul class="pills">
+                <li class="pill">Rust + axum</li>
+                <li class="pill">SSE / Tool Use 流式</li>
+                <li class="pill">Argon2 API Key</li>
+                <li class="pill">PostgreSQL / JSON 双存储</li>
+              </ul>
+              <div class="links">
+                <a href="projects/modelgate/index.html">案例详情 →</a>
+                <a
+                  class="quiet"
+                  href="https://github.com/xueying24100-source/ModelPort"
+                  target="_blank"
+                  rel="noopener"
+                  >GitHub →</a
+                >
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 关于摘要 ============ -->
+      <section class="section" id="about">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">03 / 关于</span>
+            <h2>教育与经历</h2>
+          </div>
+          <div class="about-grid">
+            <div>
+              <p class="label" style="margin-bottom: 22px">教育背景</p>
+              <ul class="timeline">
+                <li>
+                  <span>硕士 · 2027 届</span>
+                  <b>中国科学院大学 · 人工智能</b>
+                  <p>研究与工程方向集中在大模型应用、Agent 运行时与检索增强系统。</p>
+                </li>
+                <li>
+                  <span>本科</span>
+                  <b>中央民族大学 · 信息与计算科学</b>
+                  <p>数学与计算基础，后端与数据方向的工程训练。</p>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 22px">实习经历</p>
+              <ul class="timeline">
+                <li>
+                  <span>2025.06 — 2025.08</span>
+                  <b>某国企单位 · AI 应用开发实习</b>
+                  <p>
+                    5 人团队的检索增强问答系统，负责文档处理、文本切分、向量化入库，并参与检索与生成链路联调。
+                  </p>
+                </li>
+                <li>
+                  <span>2024.06 — 2024.08</span>
+                  <b>作业帮 · AI 产品实习生</b>
+                  <p>参与 AI 功能的需求梳理与体验设计，从产品侧理解模型能力的边界与落地方式。</p>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div style="margin-top: 44px">
+            <p class="label" style="margin-bottom: 18px">技术栈</p>
+            <ul class="pills">
+              <li class="pill">Python</li>
+              <li class="pill">TypeScript / Next.js</li>
+              <li class="pill">Rust</li>
+              <li class="pill">PostgreSQL</li>
+              <li class="pill">FastAPI</li>
+              <li class="pill">LLM Tool Calling</li>
+              <li class="pill">Agent Runtime</li>
+              <li class="pill">RAG / 向量检索</li>
+              <li class="pill">Vitest / pytest</li>
+              <li class="pill">Docker</li>
+            </ul>
+          </div>
+          <div class="links" style="margin-top: 32px">
+            <a href="about/index.html">完整介绍 →</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 联系 ============ -->
+      <section class="section section--tight" id="contact">
+        <div class="shell">
+          <div class="section-head" style="margin-bottom: 32px">
+            <span class="tag">04 / 联系</span>
+            <h2>正在寻找 2027 届秋招机会</h2>
+            <p>方向：大模型应用开发、AI Agent 平台、后端工程。</p>
+          </div>
+          <div class="contact">
+            <a href="mailto:wyd24100@163.com">wyd24100@163.com</a>
+            <a href="https://github.com/xueying24100-source" target="_blank" rel="noopener"
+              >github.com/xueying24100-source</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell" style="display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between">
+        <span>© 2026 韦燕丹</span>
+        <span>零构建静态站点 · GitHub Pages</span>
+      </div>
+    </footer>
+
+    <script src="assets/js/nav.js"></script>
+  </body>
+</html>

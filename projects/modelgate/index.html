@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ModelGate · 本地 Anthropic 兼容网关 | 韦燕丹</title>
+    <meta
+      name="description"
+      content="ModelGate：面向 Claude Code / VS Code Claude 的本地 Anthropic 兼容网关。Provider 路由、凭据池、协议适配与用量治理都收在网关一侧。"
+    />
+    <link rel="stylesheet" href="../../assets/css/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="nav">
+      <div class="nav__inner">
+        <a class="nav__brand" href="../../index.html">韦燕丹 <small>AI AGENT 应用工程</small></a>
+        <nav class="nav__links" aria-label="主导航">
+          <a href="../../index.html#projects">项目</a>
+          <a href="../../index.html#capability">能力链</a>
+          <a href="../../about/index.html">关于</a>
+          <a href="https://github.com/xueying24100-source" target="_blank" rel="noopener"
+            >GitHub ↗</a
+          >
+        </nav>
+        <button class="nav__toggle" type="button" aria-expanded="false">菜单</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ HERO ============ -->
+      <section class="shell case-hero">
+        <div class="case-hero__top">
+          <span class="tag">04 / MODEL GATEWAY · ROUTING</span>
+          <span class="badge">开源可访问</span>
+        </div>
+        <h1>ModelGate</h1>
+        <p class="case-hero__lede">
+          面向 Claude Code / VS Code Claude 的本地 Anthropic 兼容网关。客户端只认一个稳定入口，协议差异、Provider 路由、凭据池与用量治理全部收在网关一侧。
+        </p>
+        <dl class="meta">
+          <div><dt>我的角色</dt><dd>独立设计与实现</dd></div>
+          <div><dt>技术栈</dt><dd>Rust · axum · PostgreSQL / JSON 双存储 · SSE</dd></div>
+          <div><dt>运行形态</dt><dd>本地网关 · 单二进制</dd></div>
+          <div><dt>核心机制</dt><dd>Provider 路由 + 凭据池 + 用量治理</dd></div>
+        </dl>
+      </section>
+
+      <!-- ============ PROBLEM ============ -->
+      <section class="section" id="problem">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">PROBLEM</span>
+            <h2>聊天客户端接的从来不只是一个模型。</h2>
+          </div>
+          <div class="prose">
+            <p>
+              Claude Code、VS Code 里的 Claude 扩展只认一种 Anthropic 协议，但背后往往是多个 provider、多个 API Key，以及随时会限流或过期的凭据池。如果每换一个 provider 就要改一次客户端配置，协议差异——流式事件格式、tool use 语义、错误码体系——就会直接暴露给客户端，上游一变动，客户端就要跟着改。
+            </p>
+            <p>
+              ModelGate 把这层复杂度收进网关：客户端只认 ModelGate 这一个 Anthropic 兼容入口；网关内部做 <strong>Provider 路由</strong>（按模型名与限流状态选目标）、<strong>协议适配</strong>（把各家的流式响应统一转换成标准 SSE 事件序列）、<strong>凭据池管理</strong>（多凭据轮换与退避）与<strong>用量治理</strong>（按 API Key 与 Provider 维度记账）。
+            </p>
+            <p>
+              选 Rust + axum 是为了把网关本身做成一个可以长期常驻、低开销的单二进制；代价是它自己成为一个新的单点，必须自己保证稳定与可观测，并持续跟进各 provider 的协议差异。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ARCHITECTURE ============ -->
+      <section class="section" id="architecture">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">ARCHITECTURE</span>
+            <h2>一个入口，两层收敛</h2>
+            <p>客户端只对接一个协议；上游的路由选择和流式格式差异都在网关内部收敛掉。</p>
+          </div>
+          <div class="figures">
+            <figure class="figure">
+              <img
+                src="../../assets/diagrams/modelgate-routing.svg"
+                alt="ModelGate 的路由链路：客户端、Auth、Provider Router、凭据池与上游 Provider，以及用量记账"
+              />
+              <figcaption>
+                路由链路：客户端 → Auth → Provider Router → 凭据池 → 上游 Provider，响应结束后按 Key / Provider / token 记账。
+              </figcaption>
+            </figure>
+            <figure class="figure">
+              <img
+                src="../../assets/diagrams/modelgate-stream.svg"
+                alt="协议适配层把多个 Provider 各自的流式格式统一转换为标准 Anthropic SSE 事件序列"
+              />
+              <figcaption>
+                协议适配：不同 Provider 的分块格式与 tool_use 语义，在网关内部统一成一份标准 SSE 事件序列。
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WALKTHROUGH ============ -->
+      <section class="section" id="walkthrough">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">RUNTIME WALKTHROUGH</span>
+            <h2>一次请求的生命周期</h2>
+          </div>
+          <ol class="walk">
+            <li>
+              <div>
+                <b>客户端发起请求</b>
+                <p>Claude Code / VS Code Claude 用标准 Anthropic Messages API 格式发起请求，指向本地 ModelGate 地址。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>鉴权</b>
+                <p>网关用 Argon2 校验 API Key 哈希，定位所属租户与用量限额。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>Provider 路由</b>
+                <p>依据模型名、可用凭据与当前限流状态，选出这次请求要打到哪个上游 Provider。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>凭据池取用</b>
+                <p>从对应 Provider 的凭据池里取一个可用凭据；遇到 429 自动退避并轮换到下一个凭据。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>协议适配与转发</b>
+                <p>请求体转换为目标 Provider 的协议；流式响应（SSE、tool_use 增量）统一转换回 Anthropic 格式再转发给客户端。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>用量记账</b>
+                <p>请求结束后按 API Key、Provider 与 token 用量落库，供控制面查询与限额判断。</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ============ DECISIONS ============ -->
+      <section class="section" id="decisions">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">KEY DECISIONS</span>
+            <h2>四个关键取舍</h2>
+          </div>
+          <div class="decisions">
+            <div class="decision">
+              <b>01 / PROTOCOL</b>
+              <dl>
+                <div><dt>问题</dt><dd>要不要让客户端感知到背后有多个 provider？</dd></div>
+                <div><dt>选择</dt><dd>客户端只认一个 Anthropic 兼容协议，协议差异全部在网关内转换。</dd></div>
+                <div><dt>原因</dt><dd>上游协议变化只需要改网关的适配层，客户端配置永远不用动。</dd></div>
+                <div><dt>代价</dt><dd>每接入一个新 provider，都要单独维护一层流式与 tool_use 语义转换。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>02 / CREDENTIALS</b>
+              <dl>
+                <div><dt>问题</dt><dd>多个上游 key，怎么管理才能不因单个 key 限流拖垮整体可用性？</dd></div>
+                <div><dt>选择</dt><dd>凭据池化，按 Provider 分组，遇限流自动退避并轮换到下一个可用凭据。</dd></div>
+                <div><dt>原因</dt><dd>单 key 直接绑死客户端配置，限流就要手动换；池化之后限流是网关内部状态，对客户端透明。</dd></div>
+                <div><dt>代价</dt><dd>需要维护凭据健康状态和轮换策略，池子太小时依然会整体受限。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>03 / AUTH</b>
+              <dl>
+                <div><dt>问题</dt><dd>网关自己发的 API Key，要怎么存？</dd></div>
+                <div><dt>选择</dt><dd>Argon2 哈希存储，网关侧只保留哈希与派生的元数据。</dd></div>
+                <div><dt>原因</dt><dd>即使存储被读取，也无法逆向还原出一个可用的 Key。</dd></div>
+                <div><dt>代价</dt><dd>每次请求多一次哈希校验开销，需要做好缓存避免拖慢首字节延迟。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>04 / STORAGE</b>
+              <dl>
+                <div><dt>问题</dt><dd>用量与配置数据放哪一层？</dd></div>
+                <div><dt>选择</dt><dd>PostgreSQL 存持久状态（用量、账本），本地 JSON 存轻量配置（路由规则）。</dd></div>
+                <div><dt>原因</dt><dd>用量记账需要事务与查询能力；路由这类本地配置不需要数据库往返就能读写。</dd></div>
+                <div><dt>代价</dt><dd>两套存储意味着两套迁移与备份路径，要明确哪些数据该放哪一层。</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ EVIDENCE ============ -->
+      <section class="section" id="evidence">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">EVIDENCE</span>
+            <h2>可核验的部分</h2>
+            <p>每张卡说明它证明了什么、在哪实现、怎么测的、以及能打开哪个产物复核。</p>
+          </div>
+          <div class="ev-cards">
+            <div class="ev">
+              <h3>SSE / Tool Use 流式契约</h3>
+              <dl>
+                <div><dt>结论</dt><dd>主流 Provider 的流式响应都能正确转换为 Anthropic 兼容的 SSE 事件序列，tool_use 增量不丢块、不错序。</dd></div>
+                <div><dt>实现位置</dt><dd>协议适配层（流式事件转换）</dd></div>
+                <div><dt>测量方式</dt><dd>针对每个 Provider 的录制回放测试，覆盖 <code>message_start / content_block_delta / tool_use / message_stop</code> 全事件序列</dd></div>
+                <div><dt>可查产物</dt><dd>测试套件与录制的事件序列快照</dd></div>
+              </dl>
+            </div>
+            <div class="ev">
+              <h3>凭据池退避</h3>
+              <dl>
+                <div><dt>结论</dt><dd>单个凭据被限流时，请求自动路由到下一个可用凭据，不中断当前会话。</dd></div>
+                <div><dt>实现位置</dt><dd>凭据池调度逻辑</dd></div>
+                <div><dt>测量方式</dt><dd>模拟 429 响应的集成测试，验证轮换与退避行为</dd></div>
+                <div><dt>可查产物</dt><dd>集成测试输出</dd></div>
+              </dl>
+            </div>
+            <div class="ev">
+              <h3>鉴权与用量账本</h3>
+              <dl>
+                <div><dt>结论</dt><dd>API Key 全部以 Argon2 哈希存储，用量记账按 Key 与 Provider 维度可查询。</dd></div>
+                <div><dt>实现位置</dt><dd>Auth 中间件 + 用量记账表</dd></div>
+                <div><dt>测量方式</dt><dd>单元测试覆盖哈希校验、记账写入与限额判断路径</dd></div>
+                <div><dt>可查产物</dt><dd>数据库迁移文件与对应测试</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ FAILURE HANDLING ============ -->
+      <section class="section" id="failure">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">FAILURE HANDLING</span>
+            <h2>上游出问题时，网关怎么办</h2>
+          </div>
+          <div class="notes">
+            <div class="note">
+              <b>Provider 超限降级</b>
+              <p>单个 Provider 全池限流时，返回明确的限流错误，而不是让请求悬挂等待。</p>
+            </div>
+            <div class="note">
+              <b>凭据失效隔离</b>
+              <p>单个凭据鉴权失败只标记该凭据不可用，不影响池内其他凭据继续服务。</p>
+            </div>
+            <div class="note">
+              <b>流式中断</b>
+              <p>上游流式连接中断时，网关向客户端发出结构化错误事件，而不是静默断连。</p>
+            </div>
+            <div class="note">
+              <b>单二进制部署</b>
+              <p>Rust 编译为单二进制，本地启动不依赖额外运行时，配置改动重启即可生效。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ REPO ============ -->
+      <section class="section section--tight" id="repo">
+        <div class="shell">
+          <div class="repo">
+            <div>
+              <p class="label" style="margin-bottom: 8px">仓库</p>
+              <a href="https://github.com/xueying24100-source/ModelPort" target="_blank" rel="noopener"
+                >github.com/xueying24100-source/ModelPort →</a
+              >
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 8px">复现</p>
+              <code>cargo run --release</code>
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 8px">配置</p>
+              <code>编辑 config.toml 后重启即可切换 Provider 路由</code>
+            </div>
+          </div>
+          <div class="case-nav" style="margin-top: 44px">
+            <a href="../visionops/index.html">← 上一个：VisionOps</a>
+            <a href="../../index.html#projects">返回全部项目 →</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell" style="display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between">
+        <span>© 2026 韦燕丹</span>
+        <span><a href="mailto:wyd24100@163.com">wyd24100@163.com</a></span>
+      </div>
+    </footer>
+
+    <script src="../../assets/js/nav.js"></script>
+  </body>
+</html>

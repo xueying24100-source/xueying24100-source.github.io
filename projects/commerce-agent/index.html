@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>电商对话式数据 Agent · 证据优先的经营诊断 | 韦燕丹</title>
+    <meta
+      name="description"
+      content="证据优先的经营诊断 Agent：七阶段动态诊断 Controller、Evidence Ledger 校验、PostgreSQL 持久队列与 RLS 只读分析库。"
+    />
+    <link rel="stylesheet" href="../../assets/css/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="nav">
+      <div class="nav__inner">
+        <a class="nav__brand" href="../../index.html">韦燕丹 <small>AI AGENT 应用工程</small></a>
+        <nav class="nav__links" aria-label="主导航">
+          <a href="../../index.html#projects">项目</a>
+          <a href="../../index.html#capability">能力链</a>
+          <a href="../../about/index.html">关于</a>
+          <a href="https://github.com/xueying24100-source" target="_blank" rel="noopener"
+            >GitHub ↗</a
+          >
+        </nav>
+        <button class="nav__toggle" type="button" aria-expanded="false">菜单</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ HERO ============ -->
+      <section class="shell case-hero">
+        <div class="case-hero__top">
+          <span class="tag">02 / BUSINESS AGENT · EVIDENCE</span>
+          <span class="badge">开源可访问</span>
+        </div>
+        <h1>电商对话式数据 Agent</h1>
+        <p class="case-hero__lede">
+          把经营诊断从"生成一段解释"变成"提交一组可以被服务端复核的证据"。Controller 依据中间结果动态选择调查路径，回答里的每个数字都必须回查到真实的工具结果。
+        </p>
+        <dl class="meta">
+          <div><dt>我的角色</dt><dd>独立设计与实现</dd></div>
+          <div><dt>技术栈</dt><dd>Next.js 16 · TypeScript · PostgreSQL · Zod · Vitest</dd></div>
+          <div><dt>运行形态</dt><dd>Web 与 Worker 分离 · 持久队列</dd></div>
+          <div><dt>核心机制</dt><dd>Evidence Ledger + 动态诊断 Controller</dd></div>
+        </dl>
+      </section>
+
+      <!-- ============ PROBLEM ============ -->
+      <section class="section" id="problem">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">PROBLEM</span>
+            <h2>聊天式 BI 很快，但答案里的数字经常没有出处。</h2>
+          </div>
+          <div class="prose">
+            <p>
+              业务方问"这周转化率为什么掉了"，一个普通的对话式 BI 可以在十秒内给出一段像样的解释。问题是：那个"下降 12.4%"是从哪张表、哪个时间口径、哪个渠道口径算出来的？如果没人能回查，这段解释就不能进周报，更不能作为决策依据。
+            </p>
+            <p>
+              我把经营诊断拆成五件事：<strong>受限工具调用</strong>（模型不能生成任意 SQL，只能调用参数受约束的分析工具）、<strong>动态调查</strong>（依据中间结果决定下一步查渠道、区域、品类还是 SKU）、<strong>证据绑定</strong>（每条声明绑定 Evidence ID 与 JSON Pointer）、<strong>服务端校验</strong>（落库前重新解引用并核对数值、单位、范围与日期口径）、<strong>冻结评测</strong>（用固定案例集衡量策略改动是不是真的更好）。
+            </p>
+            <p>
+              指针失配、或者答案里出现任何未绑定的数字时，系统拒绝作答，而不是先答再解释。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ARCHITECTURE ============ -->
+      <section class="section" id="architecture">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">ARCHITECTURE</span>
+            <h2>从一次提问到一条可复核的结论</h2>
+            <p>Web 只负责创建任务和查看证据；真正的执行在 Worker 里，队列状态和证据都落在数据库。</p>
+          </div>
+          <div class="figures">
+            <figure class="figure">
+              <img
+                src="../../assets/diagrams/commerce-pipeline.svg"
+                alt="Web、持久队列、Worker、Controller、受限工具与 Evidence Ledger 的链路"
+              />
+              <figcaption>
+                主链路：Web → 持久队列 → Worker → Controller → 受限工具 → Evidence Ledger → 校验落库。
+              </figcaption>
+            </figure>
+            <figure class="figure">
+              <img
+                src="../../assets/diagrams/commerce-controller.svg"
+                alt="七阶段动态诊断 Controller：preflight、baseline、scan、investigate、矛盾检查、synthesize、stop"
+              />
+              <figcaption>
+                七阶段诊断 Controller：<code>preflight → baseline → scan → investigate → 矛盾检查 → synthesize → stop</code>，investigate 的下一跳由中间证据决定。
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WALKTHROUGH ============ -->
+      <section class="section" id="walkthrough">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">RUNTIME WALKTHROUGH</span>
+            <h2>一次诊断请求的生命周期</h2>
+          </div>
+          <figure class="figure" style="margin-bottom: 28px">
+            <img
+              src="../../assets/diagrams/commerce-evidence.svg"
+              alt="Claim 绑定 Evidence ID 与 JSON Pointer，服务端重新解引用工具结果进行校验"
+            />
+            <figcaption>
+              校验链：<code>Claim → Evidence ID → JSON Pointer → Tool Result</code>，服务端在落库前重新解引用一次。
+            </figcaption>
+          </figure>
+          <ol class="walk">
+            <li>
+              <div>
+                <b>创建任务</b>
+                <p>Web 侧写入一条作业记录并入队，立即返回；长耗时分析不占用请求生命周期。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>Worker 取租约</b>
+                <p>Worker 用 <code>FOR UPDATE SKIP LOCKED</code> 领取作业并持有 lease，带 fencing token 防止重复执行。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>受限工具调用</b>
+                <p>Controller 只能调用参数受 Zod 约束的分析工具；分析库以只读事务执行，并按租户强制行级安全。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>动态选择下一跳</b>
+                <p>依据 baseline 与 scan 的中间结果决定继续查渠道、区域、品类还是 SKU，而不是执行固定脚本。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>矛盾检查与合成</b>
+                <p>对相互冲突的证据先做一致性检查，再合成结论；每条声明写入 Evidence Ledger。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>落库前重新校验</b>
+                <p>服务端按 JSON Pointer 重新解引用原始工具结果，核对数值、单位、查询范围与日期口径；不通过则拒绝作答。</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ============ DECISIONS ============ -->
+      <section class="section" id="decisions">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">KEY DECISIONS</span>
+            <h2>四个关键取舍</h2>
+          </div>
+          <div class="decisions">
+            <div class="decision">
+              <b>01 / CONTROL</b>
+              <dl>
+                <div><dt>问题</dt><dd>诊断流程要写成固定脚本，还是让模型自己决定查什么？</dd></div>
+                <div><dt>选择</dt><dd>七阶段 Controller，阶段固定、阶段内的调查路径由中间证据动态决定。</dd></div>
+                <div><dt>原因</dt><dd>固定脚本查不到真正的原因，全自由又不可控；固定骨架 + 动态下一跳同时拿到准确率和收敛性。</dd></div>
+                <div><dt>代价</dt><dd>停止条件更难写，必须配一套冻结评测集才能判断改动是进步还是退步。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>02 / GROUNDING</b>
+              <dl>
+                <div><dt>问题</dt><dd>怎么保证结论里的数字不是模型顺手写出来的？</dd></div>
+                <div><dt>选择</dt><dd>每个数字绑定 Evidence ID 与 RFC 6901 JSON Pointer，服务端落库前重新解引用。</dd></div>
+                <div><dt>原因</dt><dd>校验发生在服务端而不是提示词里，模型无法绕过；未绑定的数字会让整条回答被拒绝。</dd></div>
+                <div><dt>代价</dt><dd>回答生成的格式约束变强，工具结果的结构必须稳定，改 schema 的成本更高。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>03 / QUEUE</b>
+              <dl>
+                <div><dt>问题</dt><dd>Worker 执行中崩溃，任务会丢还是会重复执行？</dd></div>
+                <div><dt>选择</dt><dd>用 PostgreSQL 做持久队列，lease + fencing，配指数退避重试与死信。</dd></div>
+                <div><dt>原因</dt><dd>把崩溃重入队、退避与死信全部变成数据库里的状态，而不是依赖进程内内存队列。</dd></div>
+                <div><dt>代价</dt><dd>吞吐上限受数据库约束，高并发场景最终仍需要专用队列组件。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>04 / SAFETY</b>
+              <dl>
+                <div><dt>问题</dt><dd>评测的时候，怎么保证答案没有从评分侧泄漏回执行侧？</dd></div>
+                <div><dt>选择</dt><dd>执行与评分进程级隔离，父进程在原始执行结束后才加载 Oracle。</dd></div>
+                <div><dt>原因</dt><dd>只要 Oracle 和执行共处一个进程，就永远说不清指标是不是被污染过。</dd></div>
+                <div><dt>代价</dt><dd>评测流程更慢、脚本更复杂，单次全量评测的耗时明显上升。</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ EVIDENCE ============ -->
+      <section class="section" id="evidence">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">EVIDENCE</span>
+            <h2>可核验的部分</h2>
+            <p>指标全部来自本地冻结评测集，Oracle 与执行进程级隔离，数据源是公开的 Olist 快照。</p>
+          </div>
+          <div class="ev-cards">
+            <div class="ev">
+              <h3>冻结评测</h3>
+              <dl>
+                <div><dt>结论</dt><dd>在固定案例集上，完整任务与安全改写全部通过，安全红线 0。</dd></div>
+                <div><dt>实现位置</dt><dd><code>scripts/evaluation/</code> 评测流水线 + 冻结案例资产</dd></div>
+                <div><dt>测量方式</dt><dd>100 案例冻结集（含 30 例由独立变形引擎生成的 hidden 案例）；完整任务 100/100，日期锁定改写 150/150，安全改写 100/100</dd></div>
+                <div><dt>可查产物</dt><dd><code>npm run eval:commerce:final-controller</code> 输出的评测报告</dd></div>
+              </dl>
+            </div>
+            <div class="ev">
+              <h3>Controller 消融</h3>
+              <dl>
+                <div><dt>结论</dt><dd>动态选择调查路径比固定策略同时更准、更省调用。</dd></div>
+                <div><dt>实现位置</dt><dd>诊断 Controller 与 fixed-policy 基线实现</dd></div>
+                <div><dt>测量方式</dt><dd>同一冻结集对比：动态 100% / 固定策略 58%；平均分析工具调用 1.03 / 1.34</dd></div>
+                <div><dt>可查产物</dt><dd>消融评测输出 + <code>npm run test:commerce-eval</code></dd></div>
+              </dl>
+            </div>
+            <div class="ev">
+              <h3>Evidence 校验</h3>
+              <dl>
+                <div><dt>结论</dt><dd>指针失配或出现未绑定数字时，系统拒绝作答而不是降级输出。</dd></div>
+                <div><dt>实现位置</dt><dd><code>evidence-ledger.ts</code> 与落库前校验路径</dd></div>
+                <div><dt>测量方式</dt><dd>契约测试覆盖数值、单位、查询范围与日期口径的失配分支</dd></div>
+                <div><dt>可查产物</dt><dd><code>npm run test:coverage:critical</code>（关键模块覆盖率门槛）</dd></div>
+              </dl>
+            </div>
+            <div class="ev">
+              <h3>租户与角色隔离</h3>
+              <dl>
+                <div><dt>结论</dt><dd>Web 与 Worker 使用不同数据库角色，分析查询无法越租户读取。</dd></div>
+                <div><dt>实现位置</dt><dd>迁移脚本中的 RLS 策略 + 角色校验脚本</dd></div>
+                <div><dt>测量方式</dt><dd><code>db:verify-roles:commerce</code> 角色与策略校验；分析库强制只读事务</dd></div>
+                <div><dt>可查产物</dt><dd>角色校验输出与迁移文件</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ FAILURE HANDLING ============ -->
+      <section class="section" id="failure">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">FAILURE HANDLING</span>
+            <h2>崩溃、超时与拒答</h2>
+          </div>
+          <figure class="figure" style="margin-bottom: 28px">
+            <img
+              src="../../assets/diagrams/commerce-lease.svg"
+              alt="Worker 崩溃后 lease 过期、作业重入队并由 fencing token 阻止旧实例写入"
+            />
+            <figcaption>Lease / Fencing 崩溃恢复：租约过期后作业重新可领，旧实例的写入被 fencing token 拦掉。</figcaption>
+          </figure>
+          <div class="notes">
+            <div class="note">
+              <b>崩溃重入队</b>
+              <p>Worker 挂掉后租约到期，作业自动回到可领取状态；旧实例即使复活也无法写入结果。</p>
+            </div>
+            <div class="note">
+              <b>退避与死信</b>
+              <p>失败按指数退避重试，超过上限进入死信队列，保留失败原因与请求指纹便于排查。</p>
+            </div>
+            <div class="note">
+              <b>拒绝作答</b>
+              <p>证据校验不通过时不降级输出，而是明确拒答——错误的可复核结论比没有结论更贵。</p>
+            </div>
+            <div class="note">
+              <b>审计链路</b>
+              <p>留存请求与响应的 SHA-256 及来源水位，事后可以确认某个结论对应的是哪一批数据。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ REPO ============ -->
+      <section class="section section--tight" id="repo">
+        <div class="shell">
+          <div class="repo">
+            <div>
+              <p class="label" style="margin-bottom: 8px">仓库</p>
+              <a
+                href="https://github.com/xueying24100-source/commerce-conversational-data-agent"
+                target="_blank"
+                rel="noopener"
+                >github.com/xueying24100-source/commerce-conversational-data-agent →</a
+              >
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 8px">复现</p>
+              <code>npm run db:seed:commerce:public-demo &amp;&amp; npm run dev</code>
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 8px">评测</p>
+              <code>npm run eval:commerce:final-controller</code>
+            </div>
+          </div>
+          <div class="case-nav" style="margin-top: 44px">
+            <a href="../tracecraft/index.html">← 上一个：TraceCraft</a>
+            <a href="../visionops/index.html">下一个：VisionOps →</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell" style="display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between">
+        <span>© 2026 韦燕丹</span>
+        <span><a href="mailto:wyd24100@163.com">wyd24100@163.com</a></span>
+      </div>
+    </footer>
+
+    <script src="../../assets/js/nav.js"></script>
+  </body>
+</html>

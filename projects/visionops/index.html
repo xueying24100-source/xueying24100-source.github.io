@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VisionOps · 多模态生产工作流 | 韦燕丹</title>
+    <meta
+      name="description"
+      content="VisionOps：面向商品视觉任务的多模态生产工作流，把提示词编排、候选生成、人工审核与交付状态串成可追踪流程。"
+    />
+    <link rel="stylesheet" href="../../assets/css/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="nav">
+      <div class="nav__inner">
+        <a class="nav__brand" href="../../index.html">韦燕丹 <small>AI AGENT 应用工程</small></a>
+        <nav class="nav__links" aria-label="主导航">
+          <a href="../../index.html#projects">项目</a>
+          <a href="../../index.html#capability">能力链</a>
+          <a href="../../about/index.html">关于</a>
+          <a href="https://github.com/xueying24100-source" target="_blank" rel="noopener"
+            >GitHub ↗</a
+          >
+        </nav>
+        <button class="nav__toggle" type="button" aria-expanded="false">菜单</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="shell case-hero">
+        <div class="case-hero__top">
+          <span class="tag">03 / MULTIMODAL WORKFLOW · REVIEW</span>
+          <span class="badge">开源可访问</span>
+        </div>
+        <h1>VisionOps</h1>
+        <p class="case-hero__lede">
+          多模态模型的价值不只在于"生成一张图"，还在于把生成、筛选、确认和交付变成一条有显式状态、可中断可续接的生产流程。
+        </p>
+        <dl class="meta">
+          <div><dt>我的角色</dt><dd>独立设计与实现</dd></div>
+          <div><dt>技术栈</dt><dd>FastAPI · Pydantic v2 · SQLite · React + Vite</dd></div>
+          <div><dt>运行形态</dt><dd>本地工作台 · 前后端分离</dd></div>
+          <div><dt>核心机制</dt><dd>工作流状态机 + 人工审核闭环</dd></div>
+        </dl>
+      </section>
+
+      <section class="section" id="problem">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">PROBLEM</span>
+            <h2>多模态工作流最容易丢掉的，不是图片，是状态。</h2>
+          </div>
+          <div class="prose">
+            <p>
+              商品视觉任务在真实团队里从来不是一次调用：要先确定提示词模板与变体，生成一批候选，由人挑选和驳回，通过的进入交付，被驳回的要说明原因并回到上一步。这条链路里每一步都可能中断——页面刷新、任务超时、供应商报错。
+            </p>
+            <p>
+              VisionOps 把这条链路做成显式的状态机：任务、候选、审核结论与交付记录都是持久化的一等数据，刷新之后仍然知道每个任务停在哪一步、为什么停在那里。<strong>人工确认是流程中的正式步骤，不是藏在提示词里的一句约束。</strong>
+            </p>
+            <p>
+              Provider 层做成可切换的：默认用确定性响应驱动整条链路，可以在没有生成开销的情况下反复验证工作流与接口契约；真实生成作为显式开关打开。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="architecture">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">ARCHITECTURE</span>
+            <h2>五个阶段，每一步都有状态</h2>
+          </div>
+          <figure class="figure">
+            <img
+              src="../../assets/diagrams/visionops-workflow.svg"
+              alt="VisionOps 工作流状态机：素材接入、提示词编排、候选生成、人工审核、交付"
+            />
+            <figcaption>
+              工作流状态机：驳回不是终点，它带着理由回到提示词编排，形成闭环而不是断链。
+            </figcaption>
+          </figure>
+          <ol class="walk" style="margin-top: 28px">
+            <li>
+              <div>
+                <b>素材接入</b>
+                <p>接收原始商品图与任务说明，解析随附的文档素材，建立任务记录。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>提示词编排</b>
+                <p>用模板与变体组织提示词，同一任务下可并列多组方案便于横向比较。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>候选生成</b>
+                <p>Provider 层产出候选集合，每个候选带独立状态，生成失败不影响同批其他候选。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>人工审核</b>
+                <p>逐个通过或驳回，驳回必须给出理由；审核结论持久化，可回看也便于后续接质量评测。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>交付</b>
+                <p>通过的候选进入交付记录，状态与来源可追溯到具体的提示词版本。</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section" id="decisions">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">KEY DECISIONS</span>
+            <h2>四个关键取舍</h2>
+          </div>
+          <div class="decisions">
+            <div class="decision">
+              <b>01 / WORKFLOW</b>
+              <dl>
+                <div><dt>问题</dt><dd>先做生成效果，还是先做流程状态？</dd></div>
+                <div><dt>选择</dt><dd>状态先于生成结果：候选、审核与交付都有显式状态。</dd></div>
+                <div><dt>原因</dt><dd>刷新或失败之后仍能知道任务停在哪里，这是生产流程与玩具 demo 的分界线。</dd></div>
+                <div><dt>代价</dt><dd>前期开发时间花在状态建模上，视觉效果的迭代往后排。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>02 / PROVIDER</b>
+              <dl>
+                <div><dt>问题</dt><dd>怎么在没有真实生成开销的情况下反复验证整条链路？</dd></div>
+                <div><dt>选择</dt><dd>Provider 抽象成可切换层，缺省走确定性响应，真实生成是显式开关。</dd></div>
+                <div><dt>原因</dt><dd>让 UI 与 API 契约可以被自动化测试反复验证，同时不把演示误当成质量实验。</dd></div>
+                <div><dt>代价</dt><dd>需要额外维护一层抽象，真实供应商接入时要重新对齐错误语义。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>03 / REVIEW</b>
+              <dl>
+                <div><dt>问题</dt><dd>人工审核的信息，要不要留下来？</dd></div>
+                <div><dt>选择</dt><dd>审核理由与选择结果作为持久化数据，而不是一次性的界面交互。</dd></div>
+                <div><dt>原因</dt><dd>这批数据既能回看，也是将来做自动质量评测最自然的标注来源。</dd></div>
+                <div><dt>代价</dt><dd>审核界面必须强制填写理由，操作成本略高于"点一下通过"。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>04 / STORAGE</b>
+              <dl>
+                <div><dt>问题</dt><dd>本地 SQLite 还是直接上服务端数据库？</dd></div>
+                <div><dt>选择</dt><dd>先用 SQLite 保证单机可追踪、开箱可跑。</dd></div>
+                <div><dt>原因</dt><dd>这一版要验证的是工作流建模是否正确，而不是并发容量。</dd></div>
+                <div><dt>代价</dt><dd>多用户并发需要换存储层，届时要重做事务边界。</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="evidence">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">EVIDENCE</span>
+            <h2>可核验的部分</h2>
+          </div>
+          <div class="ev-cards">
+            <div class="ev">
+              <h3>工作流契约</h3>
+              <dl>
+                <div><dt>结论</dt><dd>任务、候选、审核与交付的状态流转在自动化测试下可重复通过。</dd></div>
+                <div><dt>实现位置</dt><dd>FastAPI 路由层 + 工作流状态机 + <code>backend/</code> 测试</dd></div>
+                <div><dt>测量方式</dt><dd>以确定性 Provider 驱动全链路，用 pytest + httpx 覆盖状态流转与接口契约</dd></div>
+                <div><dt>可查产物</dt><dd><code>pytest</code> 输出与 SQLite 中的任务状态记录</dd></div>
+              </dl>
+            </div>
+            <div class="ev">
+              <h3>人工审核闭环</h3>
+              <dl>
+                <div><dt>结论</dt><dd>驳回带理由回流到提示词编排，形成可追溯的闭环。</dd></div>
+                <div><dt>实现位置</dt><dd>审核数据模型 + 前端工作台画布</dd></div>
+                <div><dt>测量方式</dt><dd>以商品图与任务说明为输入，验证通过/驳回两条路径的持久化结果</dd></div>
+                <div><dt>可查产物</dt><dd>审核记录与交付记录的持久化数据</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="failure">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">FAILURE HANDLING</span>
+            <h2>中断之后还能接着做</h2>
+          </div>
+          <div class="notes">
+            <div class="note">
+              <b>候选级隔离</b>
+              <p>单个候选生成失败只标记自己的状态，不会拖垮同批次的其他候选。</p>
+            </div>
+            <div class="note">
+              <b>刷新可续</b>
+              <p>所有状态在服务端持久化，前端刷新后从任务状态重建视图。</p>
+            </div>
+            <div class="note">
+              <b>驳回回流</b>
+              <p>驳回携带理由回到提示词编排阶段，避免"重做一遍但没人知道为什么"。</p>
+            </div>
+            <div class="note">
+              <b>显式开关</b>
+              <p>真实生成需要显式开启，避免误触产生非预期的调用开销。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="repo">
+        <div class="shell">
+          <div class="repo">
+            <div>
+              <p class="label" style="margin-bottom: 8px">仓库</p>
+              <a href="https://github.com/xueying24100-source/VisionOps" target="_blank" rel="noopener"
+                >github.com/xueying24100-source/VisionOps →</a
+              >
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 8px">复现</p>
+              <code>pip install -r backend/requirements.txt &amp;&amp; uvicorn</code>
+            </div>
+          </div>
+          <div class="case-nav" style="margin-top: 44px">
+            <a href="../commerce-agent/index.html">← 上一个：电商对话式数据 Agent</a>
+            <a href="../modelgate/index.html">下一个：ModelGate →</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell" style="display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between">
+        <span>© 2026 韦燕丹</span>
+        <span><a href="mailto:wyd24100@163.com">wyd24100@163.com</a></span>
+      </div>
+    </footer>
+
+    <script src="../../assets/js/nav.js"></script>
+  </body>
+</html>

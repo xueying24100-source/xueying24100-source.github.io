@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="p1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3f7a5e" />
+    </marker>
+    <marker id="p2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a9a90" />
+    </marker>
+  </defs>
+
+  <!-- boxes -->
+  <g font-size="12.5" font-weight="600" fill="#24352c" text-anchor="middle">
+    <rect x="56" y="70" width="140" height="76" rx="10" fill="#ffffff" fill-opacity="0.55" stroke="rgba(28,41,34,0.18)" />
+    <text x="126" y="105">Web</text>
+    <text x="126" y="123" font-size="10.5" font-weight="400" fill="#52685c">创建任务</text>
+
+    <rect x="214" y="70" width="140" height="76" rx="10" fill="#ffffff" fill-opacity="0.55" stroke="rgba(28,41,34,0.18)" />
+    <text x="284" y="105">持久队列</text>
+    <text x="284" y="123" font-size="10.5" font-weight="400" fill="#52685c">PostgreSQL</text>
+
+    <rect x="372" y="70" width="140" height="76" rx="10" fill="#ffffff" fill-opacity="0.55" stroke="rgba(28,41,34,0.18)" />
+    <text x="442" y="105">Worker</text>
+    <text x="442" y="123" font-size="10.5" font-weight="400" fill="#52685c">lease + fencing</text>
+
+    <rect x="530" y="70" width="140" height="76" rx="10" fill="rgba(63,122,94,0.12)" stroke="#3f7a5e" stroke-width="1.4" />
+    <text x="600" y="105">Controller</text>
+    <text x="600" y="123" font-size="10.5" font-weight="400" fill="#2f5d45">七阶段诊断</text>
+
+    <rect x="688" y="70" width="140" height="76" rx="10" fill="#ffffff" fill-opacity="0.55" stroke="rgba(28,41,34,0.18)" />
+    <text x="758" y="105">受限工具</text>
+    <text x="758" y="123" font-size="10.5" font-weight="400" fill="#52685c">Zod 参数约束</text>
+
+    <rect x="846" y="70" width="140" height="76" rx="10" fill="#ffffff" fill-opacity="0.55" stroke="rgba(28,41,34,0.18)" />
+    <text x="916" y="105">Evidence</text>
+    <text x="916" y="119" font-size="12.5" font-weight="600">Ledger</text>
+
+    <rect x="1004" y="70" width="140" height="76" rx="10" fill="rgba(79,122,47,0.12)" stroke="#4f7a2f" stroke-width="1.4" />
+    <text x="1074" y="105" fill="#4f7a2f">校验落库</text>
+    <text x="1074" y="123" font-size="10.5" font-weight="400" fill="#52685c">重新解引用</text>
+  </g>
+
+  <!-- arrows -->
+  <path d="M196,108 H214" fill="none" stroke="#3f7a5e" stroke-width="1.6" marker-end="url(#p1)" />
+  <path d="M354,108 H372" fill="none" stroke="#3f7a5e" stroke-width="1.6" marker-end="url(#p1)" />
+  <path d="M512,108 H530" fill="none" stroke="#3f7a5e" stroke-width="1.6" marker-end="url(#p1)" />
+  <path d="M670,108 H688" fill="none" stroke="#3f7a5e" stroke-width="1.6" marker-end="url(#p1)" />
+  <path d="M828,108 H846" fill="none" stroke="#3f7a5e" stroke-width="1.6" marker-end="url(#p1)" />
+  <path d="M986,108 H1004" fill="none" stroke="#3f7a5e" stroke-width="1.6" marker-end="url(#p1)" />
+
+  <!-- reject branch -->
+  <path d="M1074,146 V186 H846 V146" fill="none" stroke="#8a9a90" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#p2)" />
+  <rect x="676" y="196" width="278" height="50" rx="9" fill="rgba(28,41,34,0.04)" stroke="rgba(28,41,34,0.2)" stroke-dasharray="3 4" />
+  <text x="815" y="216" text-anchor="middle" fill="#52685c" font-size="11.5">指针失配 / 未绑定数字</text>
+  <text x="815" y="234" text-anchor="middle" fill="#7c8f83" font-size="11">→ 拒绝作答，不降级输出</text>
+
+  <text x="56" y="20" fill="#7c8f83" font-size="12.5">Web 只负责创建任务与查看证据；执行、证据绑定与校验全部发生在 Worker 与数据库一侧。</text>
+</svg>

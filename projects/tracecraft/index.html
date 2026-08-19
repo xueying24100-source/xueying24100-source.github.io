@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TraceCraft · 本地 Agent Runtime | 韦燕丹</title>
+    <meta
+      name="description"
+      content="TraceCraft：面向代码仓库的本地 Agent Runtime。Loop 管预算、ToolExecutor 管权限、Context 与 Memory 管信息预算、Checkpoint 管恢复。"
+    />
+    <link rel="stylesheet" href="../../assets/css/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="nav">
+      <div class="nav__inner">
+        <a class="nav__brand" href="../../index.html">韦燕丹 <small>AI AGENT 应用工程</small></a>
+        <nav class="nav__links" aria-label="主导航">
+          <a href="../../index.html#projects">项目</a>
+          <a href="../../index.html#capability">能力链</a>
+          <a href="../../about/index.html">关于</a>
+          <a href="https://github.com/xueying24100-source" target="_blank" rel="noopener"
+            >GitHub ↗</a
+          >
+        </nav>
+        <button class="nav__toggle" type="button" aria-expanded="false">菜单</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ HERO ============ -->
+      <section class="shell case-hero">
+        <div class="case-hero__top">
+          <span class="tag">01 / AGENT HARNESS · RUNTIME</span>
+          <span class="badge">开源可访问</span>
+        </div>
+        <h1>TraceCraft</h1>
+        <p class="case-hero__lede">
+          面向代码仓库的本地 Agent Runtime。模型只提出下一步动作，Runtime 决定这个动作能不能执行；每一次运行都留下可读的状态、轨迹与结果证据。
+        </p>
+        <dl class="meta">
+          <div><dt>我的角色</dt><dd>独立设计与实现</dd></div>
+          <div><dt>技术栈</dt><dd>Python ≥3.10 · 运行时零第三方依赖</dd></div>
+          <div><dt>运行形态</dt><dd>本地 CLI · 单工作区</dd></div>
+          <div><dt>核心机制</dt><dd>Tool 门禁 + Checkpoint 恢复</dd></div>
+        </dl>
+      </section>
+
+      <!-- ============ PROBLEM ============ -->
+      <section class="section" id="problem">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">PROBLEM</span>
+            <h2>聊天式 Agent 的难点，不在会不会调用工具。</h2>
+          </div>
+          <div class="prose">
+            <p>
+              一旦模型可以直接改文件、跑命令、继续循环，问题就从"能不能调用"变成"调用之后谁负责"。没有预算，循环不会停；没有门禁，一次模糊匹配就静默改坏代码；没有状态，任务中断之后没人知道它停在哪一步；没有留痕，成功和失败都无法复现。
+            </p>
+            <p>
+              TraceCraft 把一次任务拆成五层：<strong>Loop</strong> 负责控制与预算，<strong>Provider Adapter</strong> 负责把模型输出解析成结构化动作，<strong>ToolExecutor</strong> 负责权限与结果，<strong>Context / Memory</strong> 负责信息预算，<strong>RunStore</strong> 负责状态、轨迹与报告。模型只能提出下一步动作；能不能执行、执行成什么样，全部由 Runtime 决定。
+            </p>
+            <p>
+              我刻意选了本地文件存储和可替换 Provider，并把运行时的第三方依赖压到零：优先保证状态可读、失败可重放、测试可复现。代价是它是单工作区的本地运行时，不是多租户云平台。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ARCHITECTURE ============ -->
+      <section class="section" id="architecture">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">ARCHITECTURE</span>
+            <h2>五层结构与三条控制线</h2>
+            <p>分层决定"谁能决定什么"：预算属于 Loop，权限属于 Executor，信息属于 Context，恢复属于 Checkpoint。</p>
+          </div>
+          <div class="figures">
+            <figure class="figure">
+              <img
+                src="../../assets/diagrams/tracecraft-layers.svg"
+                alt="TraceCraft 的五层运行时结构：CLI、Loop、Provider Adapter、ToolExecutor、Context/Memory 与 RunStore"
+              />
+              <figcaption>Runtime 分层：每一层只暴露必要的接口，模型只能通过 Provider Adapter 进入。</figcaption>
+            </figure>
+            <figure class="figure">
+              <img
+                src="../../assets/diagrams/tracecraft-guard.svg"
+                alt="ToolExecutor 的门禁链：工具白名单、参数校验、路径归一化、审批与超时"
+              />
+              <figcaption>
+                ToolExecutor 门禁链：任何一环不通过就返回结构化拒绝，让模型拿到可纠正的错误，而不是一次静默的副作用。
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WALKTHROUGH ============ -->
+      <section class="section" id="walkthrough">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">RUNTIME WALKTHROUGH</span>
+            <h2>一次任务是怎么跑完的</h2>
+          </div>
+          <figure class="figure" style="margin-bottom: 28px">
+            <img
+              src="../../assets/diagrams/tracecraft-sequence.svg"
+              alt="一次运行的时序：request、plan、tool call、observation、final"
+            />
+            <figcaption>一次 <code>tool → observation → final</code> 的完整时序。</figcaption>
+          </figure>
+          <ol class="walk">
+            <li>
+              <div>
+                <b>接收任务与策略</b>
+                <p>CLI 读入任务、工作区与工具策略，Loop 初始化 <code>max_attempts</code> 与 tool step 预算。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>装配上下文</b>
+                <p>Context 在字符预算内按固定顺序拼装系统提示、任务、历史与 Memory 召回结果，超预算按固定顺序裁剪。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>解析下一步动作</b>
+                <p>Provider Adapter 把模型输出解析成结构化工具调用；格式不合法只消耗 attempt，不消耗 tool step。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>过门禁</b>
+                <p>ToolExecutor 依次检查工具白名单、参数结构、路径是否越出工作区、是否需要审批，并对命令类工具套超时与环境过滤。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>写回观察结果</b>
+                <p>执行结果（含失败原因）作为 observation 回到下一轮上下文；同时 RunStore 落盘 trace 与 checkpoint。</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>停止与结算</b>
+                <p>任务完成、触及预算或连续失败达到上限时停止，生成 report 与 verifier 结果。</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ============ DECISIONS ============ -->
+      <section class="section" id="decisions">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">KEY DECISIONS</span>
+            <h2>四个关键取舍</h2>
+          </div>
+          <div class="decisions">
+            <div class="decision">
+              <b>01 / LOOP</b>
+              <dl>
+                <div><dt>问题</dt><dd>模型输出格式错误，和真的调用工具失败，应该算同一种消耗吗？</dd></div>
+                <div><dt>选择</dt><dd>attempts 与 tool steps 分开计数，各有独立上限。</dd></div>
+                <div><dt>原因</dt><dd>格式错误可以重试纠正，不该悄悄吃掉工具预算；同时 <code>max_attempts</code> 兜住死循环。</dd></div>
+                <div><dt>代价</dt><dd>两套预算让停止条件更复杂，需要更细的测试覆盖。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>02 / TOOLS</b>
+              <dl>
+                <div><dt>问题</dt><dd>改文件时，模型给的 <code>old_text</code> 匹配到多处或匹配不到，怎么处理？</dd></div>
+                <div><dt>选择</dt><dd>要求精确且唯一命中，否则直接拒绝并返回原因。</dd></div>
+                <div><dt>原因</dt><dd>宁可失败一次让模型纠正，也不做模糊匹配的静默改写——后者的错误极难审计。</dd></div>
+                <div><dt>代价</dt><dd>对长文件的改写成功率更依赖模型先读取定位，步数会变多。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>03 / CONTEXT</b>
+              <dl>
+                <div><dt>问题</dt><dd>上下文超限时，裁掉哪一部分？</dd></div>
+                <div><dt>选择</dt><dd>字符预算 + 固定裁剪顺序，Memory 采用词法、标签与 CJK n-gram 召回。</dd></div>
+                <div><dt>原因</dt><dd>裁剪结果可解释、可复现，同一输入永远得到同一份上下文，便于回归测试。</dd></div>
+                <div><dt>代价</dt><dd>它不是语义 token 预算，也不是向量检索，长文档场景仍需额外处理。</dd></div>
+              </dl>
+            </div>
+            <div class="decision">
+              <b>04 / RECOVERY</b>
+              <dl>
+                <div><dt>问题</dt><dd>恢复一个 checkpoint 之前，怎么知道它还可信？</dd></div>
+                <div><dt>选择</dt><dd>对关键文件记 SHA-256 并绑定 runtime identity，恢复前先判定状态。</dd></div>
+                <div><dt>原因</dt><dd>把恢复分成 full-valid、partial-stale、workspace-mismatch 三态，避免误信一个已经漂移的工作区。</dd></div>
+                <div><dt>代价</dt><dd>每次落盘都要算哈希，大工作区有额外开销。</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ EVIDENCE ============ -->
+      <section class="section" id="evidence">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">EVIDENCE</span>
+            <h2>可核验的部分</h2>
+            <p>每张卡说明它证明了什么、在哪实现、怎么测的、以及能打开哪个产物复核。</p>
+          </div>
+          <figure class="figure" style="margin-bottom: 28px">
+            <img
+              src="../../assets/diagrams/tracecraft-checkpoint.svg"
+              alt="Checkpoint 与 Resume 的状态机：full-valid、partial-stale、workspace-mismatch"
+            />
+            <figcaption>Checkpoint / Resume 状态机：恢复之前先判定可信度，再决定重放还是重新锚定。</figcaption>
+          </figure>
+          <div class="ev-cards">
+            <div class="ev">
+              <h3>Harness 回归</h3>
+              <dl>
+                <div><dt>结论</dt><dd>Runtime 合同在 12 个固定任务上稳定成立，全部在预算内完成且通过 verifier。</dd></div>
+                <div><dt>实现位置</dt><dd><code>benchmarks/</code> 固定任务集 + <code>tests/</code> 回归用例</dd></div>
+                <div><dt>测量方式</dt><dd>12 个 scripted 任务，deterministic FakeModelClient 回放；结果 12/12 预算内、12/12 verifier 通过</dd></div>
+                <div><dt>可查产物</dt><dd>每次运行的 <code>.pico/runs/&lt;run_id&gt;/report.json</code> 与 trace</dd></div>
+              </dl>
+            </div>
+            <div class="ev">
+              <h3>恢复与漂移检测</h3>
+              <dl>
+                <div><dt>结论</dt><dd>工作区发生漂移时，Runtime 能识别并拒绝误信旧 checkpoint。</dd></div>
+                <div><dt>实现位置</dt><dd>Checkpoint 状态判定 + runtime identity 校验</dd></div>
+                <div><dt>测量方式</dt><dd>合成恢复场景消融；workspace drift 检测 6/6，false accept 0</dd></div>
+                <div><dt>可查产物</dt><dd><code>benchmarks/results/…/recovery-ablation-v2.json</code></dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ FAILURE HANDLING ============ -->
+      <section class="section" id="failure">
+        <div class="shell">
+          <div class="section-head">
+            <span class="tag">FAILURE HANDLING</span>
+            <h2>失败被当成流程的一部分</h2>
+            <p>错误不是一条红色提示，而是下一轮决策的输入。</p>
+          </div>
+          <div class="notes" style="margin-bottom: 28px">
+            <div class="note">
+              <b>结构化拒绝</b>
+              <p>门禁不通过时返回明确原因（越界路径、参数缺失、需要审批），模型据此纠正而不是重复同一个动作。</p>
+            </div>
+            <div class="note">
+              <b>重试与预算</b>
+              <p>格式错误走 attempt 重试，工具失败走 tool step 计数；两者都有上限，触顶即停止并结算。</p>
+            </div>
+            <div class="note">
+              <b>越界与危险动作</b>
+              <p>路径归一化后仍指向工作区外则直接拒绝；命令类工具带超时与环境变量过滤，风险动作需显式审批。</p>
+            </div>
+            <div class="note">
+              <b>中断恢复</b>
+              <p>恢复前判定 checkpoint 的三种状态，必要时重新锚定上下文，而不是盲目续跑。</p>
+            </div>
+          </div>
+          <details>
+            <summary>展开：12 个固定回归任务与恢复消融的完整清单</summary>
+            <ul class="scenarios">
+              <li><em>PASS</em> readme_intro_locked</li>
+              <li><em>PASS</em> readme_schema_note</li>
+              <li><em>PASS</em> sample_beta_locked</li>
+              <li><em>PASS</em> sample_gamma_locked</li>
+              <li><em>PASS</em> invalid_patch_recovery</li>
+              <li><em>PASS</em> path_escape_recovery</li>
+              <li><em>PASS</em> repeated_read_recovery</li>
+              <li><em>PASS</em> context_reduction_checkpoint</li>
+              <li><em>PASS</em> freshness_reanchor_resume</li>
+              <li><em>PASS</em> workspace_mismatch_resume</li>
+              <li><em>PASS</em> durable_promotion_accept</li>
+              <li><em>PASS</em> durable_promotion_reject</li>
+            </ul>
+            <p class="prose" style="margin-top: 18px; font-size: 14.5px">
+              恢复消融另有一组合成场景：10 个场景中 9 个按预期恢复，workspace drift 检测 6/6，false accept 0。逐场景记录与运行环境归档在仓库 <code>benchmarks/results/</code> 下。
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <!-- ============ REPO ============ -->
+      <section class="section section--tight" id="repo">
+        <div class="shell">
+          <div class="repo">
+            <div>
+              <p class="label" style="margin-bottom: 8px">仓库</p>
+              <a href="https://github.com/xueying24100-source/tracecraft" target="_blank" rel="noopener"
+                >github.com/xueying24100-source/tracecraft →</a
+              >
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 8px">复现</p>
+              <code>pip install -e . &amp;&amp; pytest</code>
+            </div>
+            <div>
+              <p class="label" style="margin-bottom: 8px">CLI</p>
+              <code>tracecraft --help</code>
+            </div>
+          </div>
+          <div class="case-nav" style="margin-top: 44px">
+            <a href="../../index.html#projects">← 返回全部项目</a>
+            <a href="../commerce-agent/index.html">下一个：电商对话式数据 Agent →</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell" style="display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between">
+        <span>© 2026 韦燕丹</span>
+        <span><a href="mailto:wyd24100@163.com">wyd24100@163.com</a></span>
+      </div>
+    </footer>
+
+    <script src="../../assets/js/nav.js"></script>
+  </body>
+</html>
